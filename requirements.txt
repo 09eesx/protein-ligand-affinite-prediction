@@ -1,0 +1,18 @@
+# Core scientific stack
+numpy
+scipy
+pandas
+matplotlib
+tqdm
+
+# Deep learning
+torch
+torch-geometric
+
+# Cheminformatics / structural biology
+biopython
+rdkit
+
+# Optional desktop viewer support
+PyQt5
+PyQtWebEngine

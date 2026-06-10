@@ -1,0 +1,7 @@
+numpy
+scipy
+tqdm
+torch
+torch-geometric
+biopython
+rdkit

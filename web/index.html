@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NEO-DOCK protein-ligand affinity benchmark paneli ve viewer arayuzu.">
+  <title>NEO-DOCK</title>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <div class="grid-noise"></div>
+  <div class="bg-orb bg-orb-a"></div>
+  <div class="bg-orb bg-orb-b"></div>
+
+  <header class="site-header glass">
+    <div class="brand-wrap">
+      <div class="brand-badge">ND</div>
+      <div>
+        <h1>NEO-DOCK</h1>
+        <p>Protein-ligand affinity benchmark ve viewer paneli</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-soft" id="modeToggle" type="button">Local Mod</button>
+      <button class="btn btn-outline" id="scrollMetrics" type="button">Metriklere Git</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="metrics" id="metricsSection">
+      <article class="card glass">
+        <h3>Sample Predictor</h3>
+        <label for="modelSelect">Model</label>
+        <select id="modelSelect"></select>
+
+        <label for="sampleIndex">Sample index: <span id="sampleIndexText">0</span></label>
+        <input id="sampleIndex" type="range" min="0" max="4512" value="0">
+
+        <button class="btn btn-solid full" id="runPrediction" type="button">Tahmin Calistir</button>
+      </article>
+
+      <article class="card glass result-card">
+        <h3>Prediction Output</h3>
+        <p class="result-value" id="predictedValue">0.000</p>
+        <p class="result-class" id="bindingClass">Weak binding</p>
+        <ul class="meta-list">
+          <li>Normalize skor: <strong id="normValue">0.000</strong></li>
+          <li>Validation MSE: <strong id="mseValue">0.0000</strong></li>
+          <li>Run mode: <strong id="runMode">Single</strong></li>
+        </ul>
+      </article>
+
+      <article class="card glass">
+        <h3>Quick Actions</h3>
+        <div class="button-grid">
+          <button class="btn btn-soft quick" data-action="json" type="button">JSON</button>
+          <button class="btn btn-soft quick" data-action="text" type="button">Text</button>
+          <button class="btn btn-soft quick" data-action="batch" type="button">Batch</button>
+          <button class="btn btn-soft quick" data-action="checkpoint" type="button">Checkpoint</button>
+        </div>
+        <pre id="consoleBox">{
+  "status": "ready"
+}</pre>
+      </article>
+    </section>
+
+    <section class="model-intel glass">
+      <div class="section-head">
+        <h3>Model Intel</h3>
+        <p>Farkli senaryolarda hangi modelin one ciktigini hızlıca incele.</p>
+      </div>
+      <div class="intel-pills" id="intelPills"></div>
+      <div class="intel-grid" id="intelGrid"></div>
+      <div class="intel-detail glass" id="intelDetail"></div>
+    </section>
+
+    <section class="viewer-studio glass">
+      <div class="section-head">
+        <h3>Viewer Studio</h3>
+        <p>Repo icindeki mevcut viewer HTML dosyalarini sekmeli olarak yukler.</p>
+      </div>
+      <div class="viewer-tabs">
+        <button class="btn btn-soft active" data-viewer-tab="molecular" type="button">Molecular Viewer</button>
+        <button class="btn btn-soft" data-viewer-tab="selector" type="button">Model Selector</button>
+      </div>
+      <div class="viewer-frame-wrap">
+        <iframe id="viewerFrame" src="./viewer-studio/molecular.html" title="NEO-DOCK viewer"></iframe>
+      </div>
+    </section>
+
+    <section class="chart-section glass">
+      <div class="section-head">
+        <h3>Benchmark Chart</h3>
+        <p>Genel MSE siralamasini tek panelde gor.</p>
+      </div>
+      <svg id="benchmarkChart" viewBox="0 0 940 340" role="img" aria-label="Benchmark MSE chart"></svg>
+    </section>
+
+    <section class="team-section">
+      <div class="team-grid">
+        <article class="team-card glass">
+          <h4>Benchmark</h4>
+          <p>Kayitli metrikler ve demo predictor akisi.</p>
+        </article>
+        <article class="team-card glass">
+          <h4>Viewer</h4>
+          <p>Ligand-protein gorselleme arayuzune root sayfadan erisim.</p>
+        </article>
+        <article class="team-card glass">
+          <h4>Static Server</h4>
+          <p>Ek build adimi olmadan repo kokunden acilabilir.</p>
+        </article>
+        <article class="team-card glass">
+          <h4>Integration</h4>
+          <p>Tek ekranli landing page ile repo asset yollarini toparlar.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    NEO-DOCK static dashboard · repo root arayuzu
+  </footer>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

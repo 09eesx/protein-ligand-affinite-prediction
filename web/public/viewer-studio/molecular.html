@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEO-DOCK · Molecular Viewer</title>
+<script src="https://unpkg.com/ngl@2.0.0-dev.37/dist/ngl.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-base:        #06080f;
+  --bg-surface:     #0b0e1a;
+  --bg-raised:      #10142000;
+  --bg-panel:       #0d1120;
+  --bg-card:        #111827;
+  --bg-card-hover:  #161d30;
+  --border-subtle:  rgba(100,120,200,0.10);
+  --border-mid:     rgba(100,120,200,0.18);
+  --border-accent:  rgba(100,120,200,0.35);
+  --accent-blue:    #4f8ef7;
+  --accent-cyan:    #22d3ee;
+  --accent-green:   #34d399;
+  --accent-amber:   #fbbf24;
+  --accent-red:     #f87171;
+  --accent-violet:  #a78bfa;
+  --text-primary:   #e8edf8;
+  --text-secondary: #8899bb;
+  --text-muted:     #4a5580;
+  --text-micro:     #323d5c;
+  --font-mono: 'Space Mono', 'JetBrains Mono', monospace;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --transition: 150ms cubic-bezier(0.4,0,0.2,1);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ─── SCROLLBAR ──────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+
+/* ─── TOP BAR ────────────────────────────────────────────────────── */
+#top-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 48px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+#top-bar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-blue) 30%, var(--accent-cyan) 60%, transparent);
+  opacity: 0.3;
+}
+
+.bar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  height: 100%;
+  border-right: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.brand-mark svg {
+  width: 24px;
+  height: 24px;
+}
+
+.brand-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent-blue);
+}
+
+.brand-version {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-micro);
+  letter-spacing: 0.05em;
+  margin-top: 1px;
+}
+
+.bar-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  height: 100%;
+  border-right: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.bar-breadcrumb .sep {
+  color: var(--text-micro);
+  font-size: 10px;
+}
+
+#pdb-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  background: rgba(34,211,238,0.08);
+  border: 1px solid rgba(34,211,238,0.2);
+  padding: 3px 9px;
+  border-radius: var(--r-sm);
+  letter-spacing: 0.1em;
+  transition: var(--transition);
+}
+
+.bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 8px;
+  height: 100%;
+}
+
+.ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 36px;
+  border-radius: var(--r-md);
+}
+
+.ctrl-group:hover {
+  background: rgba(255,255,255,0.03);
+}
+
+.ctrl-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-micro);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.ctrl-input {
+  height: 28px;
+  padding: 0 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--r-sm);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: center;
+  width: 60px;
+  transition: var(--transition);
+}
+
+.ctrl-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(79,142,247,0.12);
+}
+
+.ctrl-select {
+  height: 28px;
+  padding: 0 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--r-sm);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  min-width: 140px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.ctrl-select:focus { outline: none; border-color: var(--accent-blue); }
+
+.ctrl-btn {
+  height: 28px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid var(--border-mid);
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.ctrl-btn:hover {
+  background: rgba(79,142,247,0.1);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.ctrl-btn.primary {
+  background: rgba(79,142,247,0.12);
+  border-color: rgba(79,142,247,0.4);
+  color: var(--accent-blue);
+}
+
+.ctrl-btn.primary:hover {
+  background: rgba(79,142,247,0.22);
+}
+
+#sample-info {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  min-width: 48px;
+}
+
+.bar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.bar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-micro);
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+
+.status-dot.active {
+  background: var(--accent-green);
+  box-shadow: 0 0 6px rgba(52,211,153,0.5);
+  animation: pulse-green 2s ease-in-out infinite;
+}
+
+.status-dot.loading {
+  background: var(--accent-amber);
+  animation: pulse-amber 0.8s ease-in-out infinite;
+}
+
+@keyframes pulse-green {
+  0%,100% { opacity:1; box-shadow: 0 0 6px rgba(52,211,153,0.5); }
+  50% { opacity:0.7; box-shadow: 0 0 12px rgba(52,211,153,0.8); }
+}
+
+@keyframes pulse-amber {
+  0%,100% { opacity:1; }
+  50% { opacity:0.4; }
+}
+
+.status-text {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-micro);
+  letter-spacing: 0.05em;
+}
+
+/* ─── MAIN LAYOUT ────────────────────────────────────────────────── */
+#main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── VIEWPORT ───────────────────────────────────────────────────── */
+#viewport {
+  flex: 1;
+  position: relative;
+  background: var(--bg-base);
+}
+
+#ngl-stage {
+  width: 100%;
+  height: 100%;
+}
+
+#loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-base);
+  z-index: 10;
+  gap: 20px;
+  transition: opacity 0.4s ease;
+}
+
+#loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-ring {
+  width: 40px;
+  height: 40px;
+  position: relative;
+}
+
+.loader-ring::before,
+.loader-ring::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+}
+
+.loader-ring::before {
+  inset: 0;
+  border-top-color: var(--accent-blue);
+  animation: spin 0.9s linear infinite;
+}
+
+.loader-ring::after {
+  inset: 6px;
+  border-top-color: var(--accent-cyan);
+  animation: spin 0.6s linear infinite reverse;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#loading-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+/* ─── VIEWPORT OVERLAY LABEL ─────────────────────────────────────── */
+.viewport-label {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ─── SIDE PANEL ─────────────────────────────────────────────────── */
+#side-panel {
+  width: 380px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+  gap: 1px;
+  background: var(--bg-base);
+}
+
+.panel-block {
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 16px 18px;
+  position: relative;
+}
+
+.panel-block-title {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--text-micro);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-block-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+/* ─── TARGET IDENTITY ────────────────────────────────────────────── */
+#bio-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-style: italic;
+}
+
+.target-name {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.target-subtitle {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  font-size: 10px;
+  font-weight: 500;
+  border: 1px solid;
+  text-decoration: none;
+  cursor: default;
+  transition: var(--transition);
+}
+
+.tag-blue  { color: var(--accent-blue);   border-color: rgba(79,142,247,0.25); background: rgba(79,142,247,0.08); }
+.tag-cyan  { color: var(--accent-cyan);   border-color: rgba(34,211,238,0.25); background: rgba(34,211,238,0.08); }
+.tag-violet{ color: var(--accent-violet); border-color: rgba(167,139,250,0.25);background: rgba(167,139,250,0.08);}
+.tag-green { color: var(--accent-green);  border-color: rgba(52,211,153,0.25); background: rgba(52,211,153,0.08); }
+
+a.tag:hover { filter: brightness(1.15); }
+
+/* ─── BINDING AFFINITY ───────────────────────────────────────────── */
+.affinity-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.pkd-number {
+  font-family: var(--font-mono);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.pkd-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+}
+
+.binding-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid;
+  margin-top: 6px;
+}
+
+.pill-high   { color: var(--accent-green);  border-color: rgba(52,211,153,0.3);  background: rgba(52,211,153,0.08); }
+.pill-medium { color: var(--accent-amber);  border-color: rgba(251,191,36,0.3);  background: rgba(251,191,36,0.08); }
+.pill-low    { color: var(--accent-red);    border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.08);}
+
+.pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.pill-high .pill-dot   { background: var(--accent-green); }
+.pill-medium .pill-dot { background: var(--accent-amber); }
+.pill-low .pill-dot    { background: var(--accent-red); }
+
+.gauge-row {
+  margin-top: 12px;
+}
+
+.gauge-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.gauge-title {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.gauge-value {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.gauge-track {
+  height: 4px;
+  background: var(--bg-card);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.gauge-fill {
+  height: 100%;
+  border-radius: 2px;
+  width: 0%;
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+}
+
+#no-result {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-style: italic;
+}
+
+/* ─── TABS ───────────────────────────────────────────────────────── */
+.tab-strip {
+  display: flex;
+  border-bottom: 1px solid var(--border-subtle);
+  margin: 0 -18px 14px;
+  padding: 0 18px;
+  gap: 0;
+}
+
+.tab-btn {
+  padding: 7px 12px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+
+.tab-btn:hover { color: var(--text-secondary); }
+
+.tab-btn.active {
+  color: var(--accent-blue);
+  border-bottom-color: var(--accent-blue);
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ─── METRIC GRID ────────────────────────────────────────────────── */
+.metric-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 11px 12px;
+}
+
+.metric-card-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.metric-card-value {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.metric-card-note {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.quality-badge {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 2px;
+  text-transform: uppercase;
+}
+
+.qb-good   { background: rgba(52,211,153,0.12); color: var(--accent-green); }
+.qb-ok     { background: rgba(251,191,36,0.12);  color: var(--accent-amber); }
+.qb-none   { background: rgba(255,255,255,0.04); color: var(--text-micro); }
+
+/* ─── META ROWS ──────────────────────────────────────────────────── */
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(100,120,200,0.05);
+}
+
+.meta-row:last-child { border-bottom: none; }
+
+.meta-key {
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.meta-val {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.meta-row.stacked {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meta-row.stacked .meta-val {
+  max-width: none;
+  text-align: left;
+  white-space: normal;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ─── LIGAND PANEL ───────────────────────────────────────────────── */
+.ligand-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ligand-code-badge {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-amber);
+  background: rgba(251,191,36,0.1);
+  border: 1px solid rgba(251,191,36,0.25);
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  letter-spacing: 0.1em;
+}
+
+.ligand-name-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.formula-display {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+
+.formula-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.formula-text {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+
+.smiles-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  margin-top: 8px;
+}
+
+.smiles-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.smiles-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.copy-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid var(--border-mid);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.copy-btn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.smiles-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  word-break: break-all;
+  max-height: 96px;
+  overflow: auto;
+}
+
+/* ─── DISEASE LIST ───────────────────────────────────────────────── */
+.disease-list { display: flex; flex-direction: column; gap: 8px; }
+
+.disease-item {
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  transition: var(--transition);
+}
+
+.disease-item:hover {
+  border-color: var(--border-mid);
+}
+
+.disease-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.disease-name {
+  font-size: 11px;
+  color: var(--text-primary);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.disease-score {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+.disease-bar {
+  height: 3px;
+  background: var(--bg-base);
+  border-radius: 1.5px;
+  overflow: hidden;
+}
+
+.disease-fill {
+  height: 100%;
+  border-radius: 1.5px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));
+}
+
+#disease-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ─── VIEW CONTROLS ──────────────────────────────────────────────── */
+.rep-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.rep-btn {
+  padding: 7px 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: var(--transition);
+}
+
+.rep-btn:hover {
+  border-color: var(--border-accent);
+  color: var(--text-secondary);
+}
+
+.rep-btn.active {
+  background: rgba(79,142,247,0.1);
+  border-color: rgba(79,142,247,0.4);
+  color: var(--accent-blue);
+}
+
+/* ─── LAYER TOGGLES ──────────────────────────────────────────────── */
+.toggle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  user-select: none;
+}
+
+.toggle-row:hover { border-color: var(--border-mid); }
+
+.toggle-label {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.toggle-switch {
+  width: 26px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-mid);
+  position: relative;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+
+.toggle-switch.on {
+  background: rgba(79,142,247,0.25);
+  border-color: rgba(79,142,247,0.5);
+}
+
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-micro);
+  top: 2px;
+  left: 2px;
+  transition: var(--transition);
+}
+
+.toggle-switch.on::after {
+  transform: translateX(12px);
+  background: var(--accent-blue);
+}
+
+/* ─── ATTENTION PANEL ────────────────────────────────────────────── */
+#attn-panel { display: none; }
+#attn-panel.visible { display: block; }
+
+.attn-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.attn-tab {
+  padding: 4px 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  transition: var(--transition);
+}
+
+.attn-tab.active {
+  background: rgba(79,142,247,0.12);
+  border-color: rgba(79,142,247,0.4);
+  color: var(--accent-blue);
+}
+
+.attn-type-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.attn-type-btn {
+  flex: 1;
+  padding: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: var(--transition);
+}
+
+.attn-type-btn.active {
+  background: rgba(52,211,153,0.1);
+  border-color: rgba(52,211,153,0.35);
+  color: var(--accent-green);
+}
+
+.attn-img-wrap {
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.attn-img { width: 100%; display: none; border-radius: var(--r-sm); }
+.attn-no-img { font-size: 11px; color: var(--text-micro); text-align: center; padding: 16px; }
+.attn-no-img svg { width: 100%; height: auto; display: block; }
+
+/* ─── BOTTOM BAR ─────────────────────────────────────────────────── */
+#bottom-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 28px;
+  padding: 0 20px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-micro);
+  letter-spacing: 0.05em;
+}
+
+.bottom-sep { color: var(--text-micro); opacity: 0.4; }
+
+#bottom-info {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="top-bar">
+  <div class="bar-brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="3" fill="#4f8ef7" opacity="0.9"/>
+        <circle cx="4" cy="12" r="2" fill="#22d3ee" opacity="0.7"/>
+        <circle cx="20" cy="12" r="2" fill="#22d3ee" opacity="0.7"/>
+        <circle cx="12" cy="4" r="2" fill="#a78bfa" opacity="0.7"/>
+        <circle cx="12" cy="20" r="2" fill="#a78bfa" opacity="0.7"/>
+        <line x1="7" y1="12" x2="9" y2="12" stroke="#4f8ef7" stroke-width="1" opacity="0.5"/>
+        <line x1="15" y1="12" x2="17" y2="12" stroke="#4f8ef7" stroke-width="1" opacity="0.5"/>
+        <line x1="12" y1="7" x2="12" y2="9" stroke="#4f8ef7" stroke-width="1" opacity="0.5"/>
+        <line x1="12" y1="15" x2="12" y2="17" stroke="#4f8ef7" stroke-width="1" opacity="0.5"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">NEO-DOCK</div>
+      <div class="brand-version">v2.0 · Molecular Viewer</div>
+    </div>
+  </div>
+
+  <div class="bar-breadcrumb">
+    <span style="font-size:10px;color:var(--text-micro);">STRUCTURE</span>
+    <span class="sep">/</span>
+    <span id="pdb-badge">—</span>
+  </div>
+
+  <div class="bar-controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Sample</span>
+      <input type="number" class="ctrl-input" id="sample-input" value="0" min="0" step="1">
+      <button class="ctrl-btn primary" onclick="requestSampleChange()">Run ↗</button>
+      <span id="sample-info"></span>
+    </div>
+
+    <div class="bar-divider"></div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Model</span>
+      <select class="ctrl-select" id="model-select"></select>
+      <button class="ctrl-btn" onclick="requestModelChange()">Apply</button>
+    </div>
+  </div>
+
+  <div class="bar-right">
+    <div class="status-indicator">
+      <div class="status-dot" id="status-dot"></div>
+      <span class="status-text" id="status-text">IDLE</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- VIEWPORT -->
+  <div id="viewport">
+    <div class="viewport-label" id="viewport-label">NGL · 3D Molecular View</div>
+    <div id="ngl-stage"></div>
+    <div id="loading-overlay">
+      <div class="loader-ring"></div>
+      <div id="loading-text">Waiting for structure data…</div>
+    </div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div id="side-panel">
+
+    <!-- Target Identity -->
+    <div class="panel-block">
+      <div class="panel-block-title">Target Identity</div>
+      <div id="bio-empty" class="hidden" style="font-size:12px;color:var(--text-muted);font-style:italic;">Protein identity appears after prediction runs.</div>
+      <div id="bio-card">
+        <div class="target-name" id="protein-title">—</div>
+        <div class="target-subtitle" id="protein-subtitle">—</div>
+        <div class="tag-row" id="tag-row">
+          <a id="meta-pdb-link" class="tag tag-cyan hidden" href="#" target="_blank" rel="noreferrer">— PDB</a>
+          <span id="gene-chip" class="tag tag-blue hidden"></span>
+          <span id="organism-chip" class="tag tag-violet hidden"></span>
+          <a id="uniprot-chip" class="tag tag-green hidden" href="#" target="_blank" rel="noreferrer"></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Binding Affinity -->
+    <div class="panel-block">
+      <div class="panel-block-title">Binding Affinity</div>
+      <div id="no-result" class="hidden" style="font-size:12px;color:var(--text-muted);font-style:italic;">Run prediction to see results.</div>
+      <div id="result-card">
+        <div class="affinity-main">
+          <div class="pkd-number" id="pkd-display">—</div>
+          <div class="pkd-label">pKd<br>real value</div>
+        </div>
+        <div id="binding-badge" class="binding-pill pill-medium">
+          <span class="pill-dot"></span>
+          <span id="binding-text">—</span>
+        </div>
+        <div class="gauge-row">
+          <div class="gauge-header">
+            <span class="gauge-title">Affinity strength</span>
+            <span class="gauge-value" id="gauge-pct">—</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-fill" id="gauge-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Complex Profile -->
+    <div class="panel-block">
+      <div class="panel-block-title">Complex Profile</div>
+      <div class="tab-strip">
+        <button class="tab-btn active" onclick="switchMetaTab('overview',this)">Overview</button>
+        <button class="tab-btn" onclick="switchMetaTab('ligand',this)">Ligand</button>
+        <button class="tab-btn" onclick="switchMetaTab('diseases',this)">Diseases</button>
+        <button class="tab-btn" onclick="switchMetaTab('details',this)">Details</button>
+      </div>
+
+      <!-- Overview -->
+      <div id="tab-overview" class="tab-panel active">
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-card-label">Exp. Affinity</div>
+            <div class="metric-card-value" id="exp-affinity">—</div>
+            <div class="metric-card-note" id="pk-affinity">pKi / pKd —</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-label">Resolution</div>
+            <div class="metric-card-value" id="resolution-value">—</div>
+            <div id="resolution-badge" class="quality-badge qb-none">—</div>
+            <div class="metric-card-note" id="year-value">Year —</div>
+          </div>
+        </div>
+        <div class="meta-row"><span class="meta-key">Model</span><span class="meta-val" id="meta-model">—</span></div>
+        <div class="meta-row"><span class="meta-key">Val MSE</span><span class="meta-val" id="meta-mse">—</span></div>
+        <div class="meta-row"><span class="meta-key">Graphs</span><span class="meta-val" id="meta-graphs">—</span></div>
+        <div class="meta-row"><span class="meta-key">Index</span><span class="meta-val" id="meta-index">—</span></div>
+        <div class="meta-row"><span class="meta-key">Sample PDB</span><span class="meta-val" id="meta-sample-pdb">—</span></div>
+        <div class="meta-row"><span class="meta-key">Normalized</span><span class="meta-val" id="meta-norm">—</span></div>
+      </div>
+
+      <!-- Ligand -->
+      <div id="tab-ligand" class="tab-panel">
+        <div class="ligand-header">
+          <span id="ligand-code" class="ligand-code-badge hidden"></span>
+          <div id="ligand-name" class="ligand-name-text">No ligand data.</div>
+        </div>
+        <div class="formula-display">
+          <div class="formula-label">Chemical Formula</div>
+          <div id="ligand-formula" class="formula-text">—</div>
+        </div>
+        <div id="drug-name-row" class="meta-row hidden"><span class="meta-key">Drug Name</span><span class="meta-val" id="drug-name-value">—</span></div>
+        <div id="chembl-row" class="meta-row hidden"><span class="meta-key">ChEMBL</span><span class="meta-val" id="chembl-value">—</span></div>
+        <div class="smiles-block">
+          <div class="smiles-header">
+            <span class="smiles-label">SMILES</span>
+            <button class="copy-btn" onclick="copySmiles()">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy
+            </button>
+          </div>
+          <div id="smiles-value" class="smiles-text">—</div>
+        </div>
+      </div>
+
+      <!-- Diseases -->
+      <div id="tab-diseases" class="tab-panel">
+        <div id="disease-list" class="disease-list"></div>
+        <div id="disease-empty" class="hidden" style="font-size:12px;color:var(--text-muted);font-style:italic;">No associated disease data.</div>
+      </div>
+
+      <!-- Details -->
+      <div id="tab-details" class="tab-panel">
+        <div class="meta-row stacked"><span class="meta-key">Protein Title</span><span class="meta-val" id="protein-full-title">—</span></div>
+        <div class="meta-row"><span class="meta-key">PDB ID</span><span class="meta-val" id="detail-pdb">—</span></div>
+        <div class="meta-row"><span class="meta-key">Protein ID</span><span class="meta-val" id="detail-protein">—</span></div>
+        <div class="meta-row"><span class="meta-key">Gene</span><span class="meta-val" id="detail-gene">—</span></div>
+        <div class="meta-row"><span class="meta-key">Organism</span><span class="meta-val" id="detail-organism">—</span></div>
+        <div class="meta-row"><span class="meta-key">UniProt</span><span class="meta-val" id="detail-uniprot">—</span></div>
+        <div id="max-phase-row" class="meta-row hidden"><span class="meta-key">Max Phase</span><span class="meta-val" id="max-phase-value">—</span></div>
+        <div id="mol-weight-row" class="meta-row hidden"><span class="meta-key">Mol Weight</span><span class="meta-val" id="mol-weight-value">—</span></div>
+        <div id="alogp-row" class="meta-row hidden"><span class="meta-key">AlogP</span><span class="meta-val" id="alogp-value">—</span></div>
+      </div>
+    </div>
+
+    <!-- Visualization -->
+    <div class="panel-block">
+      <div class="panel-block-title">Representation</div>
+      <div class="rep-grid">
+        <button class="rep-btn active" onclick="setRep('cartoon',this)">Ribbon</button>
+        <button class="rep-btn" onclick="setRep('surface',this)">Surface</button>
+        <button class="rep-btn" onclick="setRep('ball+stick',this)">Ball+Stick</button>
+        <button class="rep-btn" onclick="setRep('spacefill',this)">Spacefill</button>
+      </div>
+    </div>
+
+    <!-- Layers -->
+    <div class="panel-block">
+      <div class="panel-block-title">Layers</div>
+      <div class="toggle-grid">
+        <div class="toggle-row" onclick="toggleLayer('protein', document.getElementById('tog-protein'))">
+          <span class="toggle-label">Protein</span>
+          <div class="toggle-switch on" id="tog-protein"></div>
+        </div>
+        <div class="toggle-row" onclick="toggleLayer('ligand', document.getElementById('tog-ligand'))">
+          <span class="toggle-label">Ligand</span>
+          <div class="toggle-switch on" id="tog-ligand"></div>
+        </div>
+        <div class="toggle-row" onclick="toggleLayer('pocket', document.getElementById('tog-pocket'))">
+          <span class="toggle-label">Pocket</span>
+          <div class="toggle-switch on" id="tog-pocket"></div>
+        </div>
+        <div class="toggle-row" onclick="toggleLayer('hbond', document.getElementById('tog-hbond'))">
+          <span class="toggle-label">H-bonds</span>
+          <div class="toggle-switch on" id="tog-hbond"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attention Maps -->
+    <div class="panel-block" id="attn-panel">
+      <div class="panel-block-title">Attention Maps (GAT)</div>
+      <div class="attn-tabs" id="attn-tabs"></div>
+      <div class="attn-type-row" id="attn-type-tabs">
+        <button class="attn-type-btn active" onclick="switchAttnType('heatmap',this)">Heatmap</button>
+        <button class="attn-type-btn" onclick="switchAttnType('substructure',this)">Substructure</button>
+        <button class="attn-type-btn" onclick="switchAttnType('rdkit',this)">RDKit</button>
+      </div>
+      <div class="attn-img-wrap" id="attn-img-wrap">
+        <div class="attn-no-img" id="attn-no-img">Waiting for attention data…</div>
+        <img class="attn-img" id="attn-img" src="" alt="attention map">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottom-bar">
+  <span>NGL Viewer · MIT License</span>
+  <span class="bottom-sep">·</span>
+  <span>NEO-DOCK v2.0</span>
+  <span id="bottom-info">—</span>
+</div>
+
+<script>
+var stage = null;
+var currentProteinComp = null;
+var currentLigandComp  = null;
+var reps = {};
+var attnLayers   = [];
+var attnLayerIdx = 0;
+var attnType     = 'heatmap';
+var currentMetadata = null;
+var browserMode = false;
+var browserModelRecords = {};
+var browserModelMetrics = {};
+var browserMetadataIndex = {};
+var browserModelOptions = [];
+var browserSelectedModel = null;
+var browserAttentionCache = {};
+var BROWSER_LABEL_MEAN = 6.392466139954853;
+var BROWSER_LABEL_STD = 1.9525459142355954;
+var browserEnsembleConfigs = [
+  {
+    id: 'ensemble_run1',
+    label: 'ENS-1',
+    model_name: 'ens-1',
+    blend_label: 'GCN 0.4 + EGNN 0.4 + GAT 0.2',
+    weights: { gcn: 0.4, egnn: 0.4, gat: 0.2 },
+    ridge_intercept: -0.017473774030804634,
+    val_mse: 0.6753811923914951,
+  },
+  {
+    id: 'ensemble_run2',
+    label: 'ENS-2',
+    model_name: 'ens-2',
+    blend_label: 'SAGE 0.3 + GIN 0.4 + EGNN 0.3',
+    weights: { sage: 0.3, gin: 0.4, egnn: 0.3 },
+    ridge_intercept: 0.018799467012286186,
+    val_mse: 0.6214271486140317,
+  },
+  {
+    id: 'ensemble_run3',
+    label: 'ENS-3',
+    model_name: 'ens-3',
+    blend_label: 'SAGE 0.6 + GCN 0.3 + EGNN 0.1',
+    weights: { sage: 0.6, gcn: 0.3, egnn: 0.1 },
+    ridge_intercept: 0.02880445122718811,
+    val_mse: 0.61663451593323,
+  },
+];
+
+window.addEventListener('load', function() {
+  stage = new NGL.Stage('ngl-stage', {
+    backgroundColor: '#06080f', quality: 'medium', impostor: true,
+  });
+  stage.handleResize();
+  document.getElementById('sample-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') requestSampleChange();
+  });
+  document.getElementById('model-select').addEventListener('change', requestModelChange);
+  document.getElementById('no-result').classList.remove('hidden');
+  window.setTimeout(function() {
+    var modelSelect = document.getElementById('model-select');
+    if (!modelSelect || modelSelect.options.length) return;
+    initBrowserMode();
+  }, 500);
+});
+
+window.addEventListener('resize', function() { if (stage) stage.handleResize(); });
+
+function requestSampleChange() {
+  var idx = parseInt(document.getElementById('sample-input').value, 10);
+  if (isNaN(idx) || idx < 0) return;
+  window._pendingSampleIndex = idx;
+  document.getElementById('sample-info').textContent = '→ ' + idx;
+  if (browserMode) {
+    browserApplySample(idx);
+    return;
+  }
+  if (window.pyBridge && window.pyBridge.onSampleChange) window.pyBridge.onSampleChange(idx);
+}
+
+function setSampleMeta(currentIdx, totalCount) {
+  document.getElementById('sample-input').value = currentIdx;
+  document.getElementById('sample-input').setAttribute('max', totalCount - 1);
+  document.getElementById('sample-info').textContent = '/ ' + (totalCount - 1);
+}
+
+function setModelOptions(models, selectedValue) {
+  var selectEl = document.getElementById('model-select');
+  selectEl.innerHTML = '';
+  (models || []).forEach(function(model) {
+    var option = document.createElement('option');
+    option.value = model.value;
+    option.textContent = model.label;
+    option.selected = model.value === selectedValue;
+    selectEl.appendChild(option);
+  });
+  if (!selectEl.options.length) {
+    var empty = document.createElement('option');
+    empty.value = ''; empty.textContent = 'No models';
+    selectEl.appendChild(empty);
+  }
+  if (selectedValue) selectEl.value = selectedValue;
+}
+
+function requestModelChange() {
+  var value = document.getElementById('model-select').value;
+  if (!value) return;
+  window._pendingModelValue = value;
+  if (browserMode) {
+    browserApplyModel(value);
+    return;
+  }
+}
+
+function clearComponents() {
+  if (currentProteinComp) { stage.removeComponent(currentProteinComp); currentProteinComp = null; }
+  if (currentLigandComp)  { stage.removeComponent(currentLigandComp);  currentLigandComp  = null; }
+  reps = {};
+}
+
+function fileExtFromUrl(url, fallback) {
+  var clean = String(url || '').split('?')[0].split('#')[0];
+  var match = clean.match(/\.([a-z0-9]+)$/i);
+  return match ? match[1].toLowerCase() : fallback;
+}
+
+async function fetchStructureBlob(url) {
+  var response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error('HTTP ' + response.status + ' for ' + url);
+  return response.blob();
+}
+
+function loadPDB(proteinUrl, pdbId, ligandUrl) {
+  if (!stage) return;
+  setStatus('loading');
+  showOverlay('Loading structure… (' + (pdbId || '') + ')');
+  document.getElementById('pdb-badge').textContent = pdbId || '—';
+  document.getElementById('viewport-label').textContent = 'NGL · ' + (pdbId || 'Structure');
+  clearComponents();
+  Promise.resolve().then(async function() {
+    var proteinBlob = await fetchStructureBlob(proteinUrl);
+    var comp = await stage.loadFile(proteinBlob, { ext: fileExtFromUrl(proteinUrl, 'pdb') });
+    currentProteinComp = comp;
+    applyProteinReps(comp);
+    if (!ligandUrl) {
+      comp.autoView(); hideOverlay(); setStatus('active'); updateBottomAtoms(); return;
+    }
+    var ligandBlob = await fetchStructureBlob(ligandUrl);
+    var lig = await stage.loadFile(ligandBlob, { ext: fileExtFromUrl(ligandUrl, 'sdf') });
+    currentLigandComp = lig;
+    applyLigandReps(lig);
+    stage.autoView();
+    setTimeout(function() { if (currentLigandComp) currentLigandComp.autoView(800); }, 500);
+    hideOverlay(); setStatus('active'); updateBottomAtoms();
+  }).catch(function(e) {
+    var message = (e && e.message) ? e.message : String(e);
+    showOverlay('Load failed: ' + message); setStatus('inactive');
+  });
+}
+
+function applyProteinReps(comp) {
+  reps.protein = comp.addRepresentation('cartoon', {
+    sele:'protein', color:'chainid', roughness:1.0, metalness:0.0, opacity:0.92,
+  });
+  reps.pocket = comp.addRepresentation('surface', {
+    sele:'protein', color:'#4f8ef7', opacity:0.10, surfaceType:'ms', lazy:true,
+  });
+}
+
+function applyLigandReps(comp) {
+  reps.ligand = comp.addRepresentation('ball+stick', { colorScheme:'element', sphereScale:0.55 });
+  reps.hbond  = comp.addRepresentation('contact', {
+    contactType:'hydrogen-bond', linewidth:1.5, color:'#22d3ee', opacity:0.7,
+  });
+}
+
+function updateBottomAtoms() {
+  var pa = currentProteinComp ? currentProteinComp.structure.atomCount    : 0;
+  var la = currentLigandComp  ? currentLigandComp.structure.atomCount     : 0;
+  var r  = currentProteinComp ? currentProteinComp.structure.residueCount : 0;
+  document.getElementById('bottom-info').textContent =
+    'Protein: ' + pa + ' atoms  ·  Ligand: ' + la + ' atoms  ·  Residues: ' + r;
+}
+
+function switchMetaTab(tabName, btn) {
+  document.querySelectorAll('.tab-btn').forEach(function(el) {
+    el.classList.toggle('active', el === btn);
+  });
+  document.querySelectorAll('.tab-panel').forEach(function(el) {
+    el.classList.toggle('active', el.id === 'tab-' + tabName);
+  });
+}
+
+function escapeHtml(value) {
+  return String(value || '').replace(/[&<>"']/g, function(ch) {
+    return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[ch];
+  });
+}
+
+function compactText(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).trim();
+}
+
+function displayText(value, fallback) {
+  var text = compactText(value);
+  return text || (fallback || '—');
+}
+
+function primaryGene(value) {
+  var text = compactText(value);
+  if (!text) return '';
+  return text.split('(')[0].trim();
+}
+
+function formatFormulaHtml(value) {
+  var text = compactText(value).replace(/\s+/g, '');
+  if (!text) return '—';
+  return escapeHtml(text).replace(/(\d+)/g, '<sub>$1</sub>');
+}
+
+function parseDiseaseEntries(value) {
+  return compactText(value).split('|').map(function(item) {
+    var text = item.trim();
+    if (!text) return null;
+    var match = text.match(/^(.*)\(score:([0-9.]+)\)$/i);
+    if (!match) return { name: text, score: null };
+    return { name: match[1].trim(), score: parseFloat(match[2]) };
+  }).filter(Boolean);
+}
+
+function setOptionalRow(rowId, valueId, value, formatter) {
+  var row = document.getElementById(rowId);
+  var node = document.getElementById(valueId);
+  if (!row || !node) return;
+  var text = compactText(value);
+  if (!text) { row.classList.add('hidden'); node.textContent = '—'; return; }
+  row.classList.remove('hidden');
+  node.textContent = formatter ? formatter(text) : text;
+}
+
+function fillMetadata(meta, data) {
+  currentMetadata = meta || null;
+  var hasMeta = !!meta && Object.keys(meta).length > 0;
+  document.getElementById('bio-empty').classList.toggle('hidden', hasMeta || !meta);
+  document.getElementById('bio-card').classList.toggle('hidden', !hasMeta);
+
+  var pdbId = displayText((meta && meta.pdb_id) || data.sample_pdb, '—');
+  var proteinName = displayText(meta && meta.protein_name, data.sample_pdb || 'Unknown target');
+  var proteinTitle = displayText(meta && meta.protein_title, proteinName);
+  var geneName = primaryGene(meta && meta.gene);
+  var organism = compactText(meta && meta.organism);
+  var uniprot = compactText(meta && meta.uniprot_ids).split(/[|,;\s]+/).filter(Boolean)[0] || '';
+
+  document.getElementById('protein-title').textContent = proteinName;
+  document.getElementById('protein-subtitle').textContent = proteinTitle;
+  document.getElementById('protein-full-title').textContent = proteinTitle;
+  document.getElementById('detail-pdb').textContent = pdbId;
+  document.getElementById('detail-protein').textContent = proteinName;
+  document.getElementById('detail-gene').textContent = displayText(geneName);
+  document.getElementById('detail-organism').textContent = displayText(organism);
+  document.getElementById('detail-uniprot').textContent = displayText(uniprot);
+
+  var pdbLink = document.getElementById('meta-pdb-link');
+  if (pdbId && pdbId !== '—') {
+    pdbLink.classList.remove('hidden');
+    pdbLink.textContent = 'PDB: ' + pdbId;
+    pdbLink.href = 'https://www.rcsb.org/structure/' + encodeURIComponent(pdbId);
+  } else { pdbLink.classList.add('hidden'); }
+
+  var geneChip = document.getElementById('gene-chip');
+  geneChip.textContent = geneName ? 'Gene: ' + geneName : '';
+  geneChip.classList.toggle('hidden', !geneName);
+
+  var organismChip = document.getElementById('organism-chip');
+  organismChip.textContent = organism ? organism : '';
+  organismChip.classList.toggle('hidden', !organism);
+
+  var uniprotChip = document.getElementById('uniprot-chip');
+  if (uniprot) {
+    uniprotChip.classList.remove('hidden');
+    uniprotChip.textContent = 'UniProt: ' + uniprot;
+    uniprotChip.href = 'https://www.uniprot.org/uniprotkb/' + encodeURIComponent(uniprot);
+  } else { uniprotChip.classList.add('hidden'); }
+
+  document.getElementById('exp-affinity').textContent = displayText(meta && meta.affinity_raw);
+  document.getElementById('pk-affinity').textContent = 'pKi / pKd: ' + displayText(meta && meta.neg_log_affinity);
+
+  var resolutionText = compactText(meta && meta.resolution);
+  var resolutionValue = resolutionText ? resolutionText + ' Å' : '—';
+  document.getElementById('resolution-value').textContent = resolutionValue;
+  var resolutionBadge = document.getElementById('resolution-badge');
+  var resolutionNum = parseFloat(resolutionText);
+  if (!isNaN(resolutionNum) && resolutionNum >= 1.8 && resolutionNum <= 2.2) {
+    resolutionBadge.className = 'quality-badge qb-good';
+    resolutionBadge.textContent = 'Sweet spot';
+  } else if (!isNaN(resolutionNum)) {
+    resolutionBadge.className = 'quality-badge qb-ok';
+    resolutionBadge.textContent = 'Recorded';
+  } else {
+    resolutionBadge.className = 'quality-badge qb-none';
+    resolutionBadge.textContent = 'N/A';
+  }
+  document.getElementById('year-value').textContent = 'Deposited: ' + displayText(meta && meta.year);
+
+  var ligandCode = compactText(meta && meta.ligand_code);
+  var ligandCodeEl = document.getElementById('ligand-code');
+  ligandCodeEl.textContent = ligandCode || '';
+  ligandCodeEl.classList.toggle('hidden', !ligandCode);
+  document.getElementById('ligand-name').textContent = displayText((meta && (meta.drug_name || meta.ligand_name)) || '', 'No ligand data.');
+  document.getElementById('ligand-formula').innerHTML = formatFormulaHtml(meta && meta.ligand_formula);
+  document.getElementById('smiles-value').textContent = displayText(meta && meta.smiles);
+
+  setOptionalRow('drug-name-row', 'drug-name-value', meta && meta.drug_name);
+  setOptionalRow('chembl-row', 'chembl-value', meta && meta.chembl_id);
+  setOptionalRow('max-phase-row', 'max-phase-value', meta && meta.max_phase);
+  setOptionalRow('mol-weight-row', 'mol-weight-value', meta && meta.mol_weight);
+  setOptionalRow('alogp-row', 'alogp-value', meta && meta.alogp);
+
+  var diseases = parseDiseaseEntries(meta && meta.top_diseases).slice(0, 5);
+  var diseaseList = document.getElementById('disease-list');
+  var diseaseEmpty = document.getElementById('disease-empty');
+  diseaseList.innerHTML = '';
+  diseaseEmpty.classList.toggle('hidden', diseases.length > 0);
+  diseases.forEach(function(entry) {
+    var item = document.createElement('div');
+    item.className = 'disease-item';
+    var pct = entry.score !== null && !isNaN(entry.score) ? Math.max(0, Math.min(100, entry.score * 100)) : 0;
+    item.innerHTML =
+      '<div class="disease-row">' +
+      '<span class="disease-name">' + escapeHtml(entry.name) + '</span>' +
+      '<span class="disease-score">' + (entry.score !== null && !isNaN(entry.score) ? entry.score.toFixed(3) : '—') + '</span>' +
+      '</div>' +
+      '<div class="disease-bar"><div class="disease-fill" style="width:' + pct.toFixed(1) + '%"></div></div>';
+    diseaseList.appendChild(item);
+  });
+}
+
+function copySmiles() {
+  var value = document.getElementById('smiles-value').textContent || '';
+  if (!value || value === '—') return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(value).catch(function() {});
+    return;
+  }
+  var area = document.createElement('textarea');
+  area.value = value;
+  document.body.appendChild(area);
+  area.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(area);
+}
+
+function showResult(jsonStr) {
+  try {
+    var data = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+    var meta    = data.medical_metadata || null;
+    var pkd     = parseFloat(data.real_value || data.selected_sample_real_value || 0);
+    var clsText = data.binding_class || data.selected_sample_binding_class || '—';
+    var valMse  = parseFloat(data.val_mse);
+    var norm    = parseFloat(data.normalized);
+
+    document.getElementById('no-result').classList.add('hidden');
+
+    var rc = document.getElementById('result-card');
+    rc.style.display = 'block';
+
+    document.getElementById('pkd-display').textContent = pkd.toFixed(2);
+
+    var badge  = document.getElementById('binding-badge');
+    badge.className = 'binding-pill';
+    var clsKey = clsText.toLowerCase().includes('high') ? 'high'
+               : clsText.toLowerCase().includes('low')  ? 'low' : 'medium';
+    badge.classList.add('pill-' + clsKey);
+    document.getElementById('binding-text').textContent = clsText;
+
+    var pct = Math.min(100, Math.max(0, ((pkd - 2) / 10) * 100));
+    document.getElementById('gauge-fill').style.width = pct.toFixed(1) + '%';
+    document.getElementById('gauge-pct').textContent  = pkd.toFixed(2);
+
+    document.getElementById('meta-model').textContent      = (data.model_name || '—').toUpperCase();
+    document.getElementById('meta-mse').textContent        = isNaN(valMse) ? (data.val_mse || '—') : valMse.toFixed(4);
+    document.getElementById('meta-graphs').textContent     = data.graph_count || '—';
+    document.getElementById('meta-index').textContent      = data.sample_index !== undefined ? data.sample_index : '—';
+    document.getElementById('meta-sample-pdb').textContent = data.sample_pdb || '—';
+    document.getElementById('meta-norm').textContent       = isNaN(norm) ? '—' : norm.toFixed(4);
+
+    fillMetadata(meta, data);
+
+    if (data.sample_index !== undefined) document.getElementById('sample-input').value = data.sample_index;
+
+    document.getElementById('bottom-info').textContent =
+      'Prediction: ' + pkd.toFixed(2) + ' pKd  ·  Class: ' + clsText +
+      (data.sample_pdb ? '  ·  PDB: ' + data.sample_pdb : '');
+
+    if (data.attention_layers && data.attention_layers.length > 0) {
+      loadAttentionLayers(data.attention_layers);
+    } else {
+      clearAttentionLayers();
+    }
+    if (currentLigandComp && reps.ligand) highlightLigand();
+
+  } catch(e) { console.error('showResult:', e); }
+}
+
+function clearAttentionLayers(message) {
+  attnLayers = [];
+  attnLayerIdx = 0;
+  document.getElementById('attn-panel').classList.remove('visible');
+  document.getElementById('attn-tabs').innerHTML = '';
+  document.getElementById('attn-img').src = '';
+  document.getElementById('attn-img').style.display = 'none';
+  document.getElementById('attn-no-img').style.display = 'block';
+  document.getElementById('attn-no-img').textContent = message || 'Waiting for attention data…';
+}
+
+function loadAttentionLayers(layers) {
+  attnLayers   = layers;
+  attnLayerIdx = 0;
+  attnType     = 'substructure';
+  document.getElementById('attn-panel').classList.add('visible');
+  var tabsEl = document.getElementById('attn-tabs');
+  tabsEl.innerHTML = '';
+  layers.forEach(function(layer, i) {
+    var btn = document.createElement('button');
+    btn.className = 'attn-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = 'L' + layer.layer;
+    btn.onclick = (function(idx, b) {
+      return function() {
+        attnLayerIdx = idx;
+        document.querySelectorAll('.attn-tab').forEach(function(x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        renderAttnImage();
+      };
+    })(i, btn);
+    tabsEl.appendChild(btn);
+  });
+  document.querySelectorAll('.attn-type-btn').forEach(function(b, i) { b.classList.toggle('active', i === 1); });
+  renderAttnImage();
+}
+
+function attentionAtomColor(atomLabel) {
+  var colors = {
+    C: '#d4d4d8',
+    N: '#60a5fa',
+    O: '#f472b6',
+    S: '#facc15',
+    P: '#fb923c',
+    F: '#34d399',
+    Cl: '#22c55e',
+    Br: '#f97316',
+    I: '#a78bfa',
+  };
+  return colors[atomLabel] || '#94a3b8';
+}
+
+function renderInlineAttentionGraph(layer) {
+  var noImgEl = document.getElementById('attn-no-img');
+  var imgEl = document.getElementById('attn-img');
+  var edges = (layer.top_atom_edges || []).slice(0, 14);
+  if (!edges.length) {
+    imgEl.style.display = 'none';
+    noImgEl.style.display = 'block';
+    noImgEl.textContent = 'No edge-level attention graph available for this layer';
+    return;
+  }
+
+  var nodeIds = [];
+  edges.forEach(function(edge) {
+    if (nodeIds.indexOf(edge.source) === -1) nodeIds.push(edge.source);
+    if (nodeIds.indexOf(edge.target) === -1) nodeIds.push(edge.target);
+  });
+  nodeIds.sort(function(left, right) { return left - right; });
+
+  var width = 360;
+  var height = 260;
+  var centerX = width / 2;
+  var centerY = height / 2;
+  var radius = Math.min(width, height) * 0.34;
+  var positions = {};
+  nodeIds.forEach(function(nodeId, index) {
+    var angle = (Math.PI * 2 * index) / Math.max(nodeIds.length, 1) - Math.PI / 2;
+    positions[nodeId] = {
+      x: centerX + Math.cos(angle) * radius,
+      y: centerY + Math.sin(angle) * radius,
+    };
+  });
+
+  var maxAttention = Math.max.apply(null, edges.map(function(edge) { return edge.attention; }));
+  var minAttention = Math.min.apply(null, edges.map(function(edge) { return edge.attention; }));
+  var denom = Math.max(maxAttention - minAttention, 1e-8);
+
+  var edgeSvg = edges.map(function(edge) {
+    var sourcePos = positions[edge.source];
+    var targetPos = positions[edge.target];
+    var normalized = (edge.attention - minAttention) / denom;
+    var strokeWidth = (2 + normalized * 4).toFixed(2);
+    var opacity = (0.45 + normalized * 0.5).toFixed(2);
+    return '<line x1="' + sourcePos.x.toFixed(1) + '" y1="' + sourcePos.y.toFixed(1) + '" x2="' + targetPos.x.toFixed(1) + '" y2="' + targetPos.y.toFixed(1) + '" stroke="rgba(244,114,182,' + opacity + ')" stroke-width="' + strokeWidth + '" stroke-linecap="round" />';
+  }).join('');
+
+  var nodeMeta = {};
+  edges.forEach(function(edge) {
+    nodeMeta[edge.source] = edge.source_atom;
+    nodeMeta[edge.target] = edge.target_atom;
+  });
+
+  var nodeSvg = nodeIds.map(function(nodeId) {
+    var position = positions[nodeId];
+    var atomLabel = nodeMeta[nodeId] || 'C';
+    return '<g>' +
+      '<circle cx="' + position.x.toFixed(1) + '" cy="' + position.y.toFixed(1) + '" r="13" fill="' + attentionAtomColor(atomLabel) + '" fill-opacity="0.92" stroke="rgba(15,23,42,0.85)" stroke-width="1.5" />' +
+      '<text x="' + position.x.toFixed(1) + '" y="' + (position.y + 4).toFixed(1) + '" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="#0f172a">' + atomLabel + '</text>' +
+      '</g>';
+  }).join('');
+
+  var title = 'Top attended ligand edges · Layer ' + layer.layer;
+  noImgEl.innerHTML = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + title + '">' +
+    '<rect x="0" y="0" width="' + width + '" height="' + height + '" rx="12" fill="#fffaf5" />' +
+    '<text x="16" y="20" font-size="12" font-family="var(--font-mono)" fill="#475569">' + title + '</text>' +
+    edgeSvg + nodeSvg +
+    '</svg>';
+  imgEl.style.display = 'none';
+  noImgEl.style.display = 'block';
+}
+
+function switchAttnType(type, btnEl) {
+  attnType = type;
+  document.querySelectorAll('.attn-type-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btnEl) btnEl.classList.add('active');
+  renderAttnImage();
+}
+
+function renderAttnImage() {
+  if (!attnLayers.length) return;
+  var layer    = attnLayers[attnLayerIdx];
+  if (attnType === 'substructure' && layer.top_atom_edges && layer.top_atom_edges.length) {
+    renderInlineAttentionGraph(layer);
+    return;
+  }
+  var filePath = attnType === 'heatmap' ? layer.heatmap_file
+               : attnType === 'substructure' ? layer.substructure_file
+               : layer.rdkit_file;
+  var imgEl   = document.getElementById('attn-img');
+  var noImgEl = document.getElementById('attn-no-img');
+  if (!filePath) {
+    imgEl.style.display = 'none'; noImgEl.style.display = 'block';
+    noImgEl.textContent = attnType === 'rdkit' ? 'RDKit visual unavailable' : 'No visual for this layer';
+    return;
+  }
+  var url = String(filePath).replace(/\\/g, '/');
+  if (!/^https?:\/\//i.test(url) && !/^file:\/\//i.test(url) && !url.startsWith('../') && !url.startsWith('./') && !url.startsWith('/')) {
+    url = '/analysis/gat_attention_maps/' + url.split('/').pop();
+  }
+  imgEl.style.display = 'none'; noImgEl.style.display = 'block';
+  noImgEl.textContent = 'Loading…';
+  imgEl.onload  = function() { imgEl.style.display = 'block'; noImgEl.style.display = 'none'; };
+  imgEl.onerror = function() {
+    if (layer.top_atom_edges && layer.top_atom_edges.length) {
+      renderInlineAttentionGraph(layer);
+      return;
+    }
+    noImgEl.textContent = 'Could not load: ' + filePath;
+  };
+  imgEl.src = url;
+}
+
+function browserAttentionJsonPath(sampleIndex) {
+  return '/analysis/gat_attention_maps/sample_' + String(sampleIndex).padStart(4, '0') + '_gat_attention.json';
+}
+
+function normalizeBrowserAttentionLayer(layer) {
+  return {
+    layer: layer.layer,
+    heatmap_file: '/analysis/gat_attention_maps/' + String(layer.heatmap_file || '').replace(/\\/g, '/').split('/').pop(),
+    substructure_file: '/analysis/gat_attention_maps/' + String(layer.substructure_file || '').replace(/\\/g, '/').split('/').pop(),
+    rdkit_file: '/analysis/gat_attention_maps/' + String(layer.rdkit_file || '').replace(/\\/g, '/').split('/').pop(),
+  };
+}
+
+async function browserAttentionLayersForSample(sampleIndex, modelDir) {
+  var metrics = browserModelMetrics[modelDir] || {};
+  var modelName = String(metrics.model_name || modelDir || '').toLowerCase();
+  if (modelName !== 'gat' && modelName !== 'gat_benchmark_best') return null;
+  if (browserAttentionCache[sampleIndex]) return browserAttentionCache[sampleIndex];
+
+  try {
+    var response = await fetch(browserAttentionJsonPath(sampleIndex));
+    if (!response.ok) return null;
+    var payload = await response.json();
+    var layers = (payload.layers || []).map(normalizeBrowserAttentionLayer);
+    browserAttentionCache[sampleIndex] = layers;
+    return layers;
+  } catch (error) {
+    return null;
+  }
+}
+
+function setRep(repName, btn) {
+  if (!currentProteinComp || !reps.protein) return;
+  currentProteinComp.removeRepresentation(reps.protein);
+  reps.protein = currentProteinComp.addRepresentation(repName, {
+    sele:'protein', color:'chainid',
+    opacity: repName === 'surface' ? 0.75 : 0.92,
+  });
+  document.querySelectorAll('.rep-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+}
+
+function toggleLayer(layer, el) {
+  el.classList.toggle('on');
+  if (reps[layer]) reps[layer].setVisibility(el.classList.contains('on'));
+}
+
+function highlightLigand() {
+  if (!currentLigandComp) return;
+  currentLigandComp.removeRepresentation(reps.ligand);
+  reps.ligand = currentLigandComp.addRepresentation('ball+stick', { colorScheme:'element', sphereScale:0.9 });
+  setTimeout(function() {
+    if (!currentLigandComp) return;
+    currentLigandComp.removeRepresentation(reps.ligand);
+    reps.ligand = currentLigandComp.addRepresentation('ball+stick', { colorScheme:'element', sphereScale:0.55 });
+  }, 900);
+}
+
+function showOverlay(msg) {
+  document.getElementById('loading-text').textContent = msg;
+  document.getElementById('loading-overlay').classList.remove('hidden');
+}
+
+function hideOverlay() {
+  document.getElementById('loading-overlay').classList.add('hidden');
+}
+
+function setStatus(s) {
+  var dot  = document.getElementById('status-dot');
+  var text = document.getElementById('status-text');
+  dot.classList.remove('active','loading');
+  if (s === 'active')  { dot.classList.add('active');  text.textContent = 'READY'; }
+  if (s === 'loading') { dot.classList.add('loading'); text.textContent = 'LOADING'; }
+  if (s === 'inactive'){ text.textContent = 'ERROR'; }
+}
+
+function parseCsvRows(csvText) {
+  var lines = String(csvText || '').trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  var headers = lines[0].split(',');
+  return lines.slice(1).map(function(line) {
+    var values = line.split(',');
+    var row = {};
+    headers.forEach(function(header, idx) {
+      row[header] = values[idx];
+    });
+    return row;
+  });
+}
+
+function classifyBinding(value) {
+  if (value >= 8) return 'High binding';
+  if (value >= 6) return 'Medium binding';
+  return 'Low binding';
+}
+
+function browserStructureUrl(pdbId, kind) {
+  var key = String(pdbId || '').toLowerCase();
+  return '/structures/refined-set/' + key + '/' + key + '_' + kind;
+}
+
+function browserMetricsPath(modelDir) {
+  return '/analysis/models/' + modelDir + '/metrics.json';
+}
+
+function browserPredictionsPath(modelDir) {
+  return '/analysis/models/' + modelDir + '/test_predictions.csv';
+}
+
+function denormalizeBrowserValue(normValue) {
+  return normValue * BROWSER_LABEL_STD + BROWSER_LABEL_MEAN;
+}
+
+function buildBrowserEnsembleRecords(config) {
+  var componentIds = Object.keys(config.weights || {});
+  if (!componentIds.length) return [];
+  var baseRecords = browserModelRecords[componentIds[0]] || [];
+  if (!baseRecords.length) return [];
+
+  return baseRecords.map(function(referenceRow, index) {
+    var predNorm = config.ridge_intercept || 0;
+    componentIds.forEach(function(componentId) {
+      var sourceRow = (browserModelRecords[componentId] || [])[index] || {};
+      predNorm += (config.weights[componentId] || 0) * (parseFloat(sourceRow.y_pred_norm) || 0);
+    });
+
+    return {
+      pdb: referenceRow.pdb,
+      y_true_norm: parseFloat(referenceRow.y_true_norm),
+      y_true_real: parseFloat(referenceRow.y_true_real),
+      y_pred_norm: predNorm,
+      y_pred_real: denormalizeBrowserValue(predNorm),
+    };
+  });
+}
+
+function appendBrowserEnsembleModels() {
+  browserEnsembleConfigs.forEach(function(config) {
+    var componentIds = Object.keys(config.weights || {});
+    var ready = componentIds.every(function(componentId) {
+      return browserModelRecords[componentId] && browserModelRecords[componentId].length;
+    });
+    if (!ready) return;
+
+    browserModelRecords[config.id] = buildBrowserEnsembleRecords(config);
+    browserModelMetrics[config.id] = {
+      model_name: config.model_name,
+      display_name: config.label,
+      blend_label: config.blend_label,
+      test_size: browserModelRecords[config.id].length,
+      checkpoint_metadata: {
+        val_mse: config.val_mse,
+      },
+    };
+    browserModelOptions.push({
+      value: config.id,
+      label: config.label,
+    });
+  });
+}
+
+function browserResultPayload(modelDir, row, sampleIndex) {
+  var metrics = browserModelMetrics[modelDir] || {};
+  var checkpointMeta = metrics.checkpoint_metadata || {};
+  var pdbId = String((row && row.pdb) || '').toUpperCase();
+  return {
+    model_name: metrics.display_name || (metrics.model_name || modelDir || '').replace('_benchmark_best', ''),
+    val_mse: checkpointMeta.val_mse !== undefined ? checkpointMeta.val_mse : ((metrics.real_scale || {}).mse),
+    graph_count: metrics.test_size || ((browserModelRecords[modelDir] || []).length),
+    sample_index: sampleIndex,
+    sample_pdb: pdbId,
+    normalized: parseFloat(row && row.y_pred_norm),
+    real_value: parseFloat(row && row.y_pred_real),
+    binding_class: classifyBinding(parseFloat(row && row.y_pred_real)),
+    blend_label: metrics.blend_label || null,
+    medical_metadata: browserMetadataIndex[pdbId] || null,
+  };
+}
+
+async function browserApplySample(sampleIndex) {
+  var records = browserModelRecords[browserSelectedModel] || [];
+  if (!records.length) {
+    showOverlay('No browser records found.');
+    setStatus('inactive');
+    return;
+  }
+  var maxIndex = records.length - 1;
+  var clamped = Math.min(Math.max(parseInt(sampleIndex, 10) || 0, 0), maxIndex);
+  var row = records[clamped];
+  var pdbId = String((row && row.pdb) || '').toUpperCase();
+  setSampleMeta(clamped, records.length);
+  var resultPayload = browserResultPayload(browserSelectedModel, row, clamped);
+  var attentionLayers = await browserAttentionLayersForSample(clamped, browserSelectedModel);
+  if (attentionLayers && attentionLayers.length) {
+    resultPayload.attention_layers = attentionLayers;
+  }
+  showResult(resultPayload);
+  if (pdbId) {
+    loadPDB(
+      browserStructureUrl(pdbId, 'protein.pdb'),
+      pdbId,
+      browserStructureUrl(pdbId, 'ligand.sdf')
+    );
+  }
+}
+
+function browserApplyModel(modelDir) {
+  browserSelectedModel = modelDir;
+  document.getElementById('model-select').value = modelDir;
+  var records = browserModelRecords[modelDir] || [];
+  var requestedSample = parseInt(document.getElementById('sample-input').value, 10) || 0;
+  setSampleMeta(requestedSample, records.length || 1);
+  browserApplySample(requestedSample);
+}
+
+async function initBrowserMode() {
+  if (browserMode) return;
+  browserMode = true;
+  showOverlay('Loading browser demo data…');
+  setStatus('loading');
+
+  try {
+    var summaryResponse = await fetch('/analysis/models/benchmark_summary.json');
+    if (!summaryResponse.ok) throw new Error('benchmark_summary.json not found');
+    var summary = await summaryResponse.json();
+
+    var metadataResponse = await fetch('/pdbbind_medical_results_top.json');
+    if (metadataResponse.ok) {
+      browserMetadataIndex = await metadataResponse.json();
+      var normalizedIndex = {};
+      Object.keys(browserMetadataIndex || {}).forEach(function(key) {
+        normalizedIndex[String(key).toUpperCase()] = browserMetadataIndex[key];
+      });
+      browserMetadataIndex = normalizedIndex;
+    }
+
+    browserModelOptions = summary.map(function(item) {
+      var modelDir = String(item.model_file || '').replace(/\.pt$/i, '');
+      return {
+        value: modelDir,
+        label: String(item.model_name || modelDir).toUpperCase(),
+      };
+    });
+
+    await Promise.all(browserModelOptions.map(async function(option) {
+      var modelDir = option.value;
+      var pair = await Promise.all([
+        fetch(browserPredictionsPath(modelDir)).then(function(response) {
+          if (!response.ok) throw new Error('predictions missing for ' + modelDir);
+          return response.text();
+        }),
+        fetch(browserMetricsPath(modelDir)).then(function(response) {
+          if (!response.ok) throw new Error('metrics missing for ' + modelDir);
+          return response.json();
+        }),
+      ]);
+      browserModelRecords[modelDir] = parseCsvRows(pair[0]);
+      browserModelMetrics[modelDir] = pair[1];
+    }));
+
+    appendBrowserEnsembleModels();
+
+    browserSelectedModel = (browserModelOptions[0] || {}).value || null;
+    setModelOptions(browserModelOptions, browserSelectedModel);
+    browserApplyModel(browserSelectedModel);
+    hideOverlay();
+    setStatus('active');
+  } catch (error) {
+    showOverlay('Browser mode failed: ' + error.message);
+    setStatus('inactive');
+  }
+}
+</script>
+</body>
+</html>

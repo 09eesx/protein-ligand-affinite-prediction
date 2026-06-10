@@ -1,0 +1,464 @@
+
+<h2 class="sr-only">NEO-DOCK model seçici — beş GNN mimarisini karşılaştır ve kullanım senaryosuna göre en uygun modeli keşfet</h2>
+
+<style>
+:root{
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#f5f8fc;
+  --color-border-primary:#0C447C;
+  --color-border-secondary:#bfd0e4;
+  --color-border-tertiary:#d9e3ef;
+  --color-text-primary:#10233a;
+  --color-text-secondary:#4f647d;
+  --color-text-tertiary:#70829a;
+  --border-radius-md:10px;
+  --border-radius-lg:16px;
+  --font-mono:'SFMono-Regular','Consolas','Liberation Mono',monospace;
+}
+html,body{margin:0;padding:0;background:#ffffff;color:var(--color-text-primary)}
+body{font-family:Inter,'Segoe UI',sans-serif}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ms-wrap{padding:1rem 1rem 2rem;background:#ffffff;min-height:100vh}
+.ms-question{font-size:13px;color:var(--color-text-secondary);margin-bottom:10px}
+.ms-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.5rem}
+.ms-pill{font-size:12px;padding:5px 14px;border-radius:20px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s}
+.ms-pill:hover{border-color:var(--color-border-primary);color:var(--color-text-primary)}
+.ms-pill.active{background:#0C447C;border-color:#0C447C;color:#B5D4F4}
+.ms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:start}
+.ms-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px 16px;background:var(--color-background-primary);cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.ms-card:hover{border-color:var(--color-border-secondary);background:var(--color-background-secondary)}
+.ms-card.best{border:1.5px solid #185FA5;background:var(--color-background-primary)}
+.ms-card.best::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:#185FA5}
+.ms-card.faded{opacity:.45}
+.ms-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:4px;margin-bottom:8px}
+.ms-badge.best-badge{background:#E6F1FB;color:#0C447C}
+.ms-badge.good-badge{background:#E1F5EE;color:#0F6E56}
+.ms-model-name{font-size:15px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px}
+.ms-model-full{font-size:11px;color:var(--color-text-secondary);margin-bottom:12px}
+.ms-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.ms-metric{flex:1}
+.ms-metric-val{font-size:16px;font-weight:500;color:var(--color-text-primary);font-family:var(--font-mono)}
+.ms-metric-lbl{font-size:10px;color:var(--color-text-tertiary);margin-top:1px}
+.ms-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.ms-tag{font-size:10px;padding:2px 7px;border-radius:4px;background:var(--color-background-secondary);color:var(--color-text-secondary);border:0.5px solid var(--color-border-tertiary)}
+.ms-tag.hi{background:#E1F5EE;color:#0F6E56;border-color:#9FE1CB}
+.ms-tag.lo{background:#FCEBEB;color:#A32D2D;border-color:#F7C1C1}
+.ms-divider{height:0.5px;background:var(--color-border-tertiary);margin:1.5rem 0}
+.ms-detail{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px 20px;background:var(--color-background-secondary);display:none}
+.ms-detail.visible{display:block}
+.ms-detail-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.ms-detail-name{font-size:17px;font-weight:500;color:var(--color-text-primary)}
+.ms-detail-sub{font-size:12px;color:var(--color-text-secondary)}
+.ms-bars{display:flex;flex-direction:column;gap:8px}
+.ms-bar-row{display:grid;grid-template-columns:120px 1fr 50px;align-items:center;gap:8px}
+.ms-bar-lbl{font-size:12px;color:var(--color-text-secondary)}
+.ms-bar-track{height:6px;background:var(--color-border-tertiary);border-radius:3px;overflow:hidden}
+.ms-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.ms-bar-val{font-size:12px;font-weight:500;color:var(--color-text-primary);font-family:var(--font-mono);text-align:right}
+.ms-insight{margin-top:14px;padding:10px 14px;border-radius:var(--border-radius-md);border-left:2px solid #185FA5;background:var(--color-background-primary);font-size:12px;color:var(--color-text-secondary);line-height:1.6}
+.ms-insight strong{color:var(--color-text-primary);font-weight:500}
+.ms-comparison{margin-top:16px}
+.ms-comp-title{font-size:12px;color:var(--color-text-secondary);margin-bottom:8px}
+.ms-comp-row{display:grid;gap:4px;margin-bottom:4px;align-items:center}
+.ms-comp-head{font-size:10px;font-weight:500;color:var(--color-text-secondary);text-align:center}
+.ms-comp-lbl{font-size:11px;color:var(--color-text-secondary)}
+.ms-comp-cell{font-size:11px;font-family:var(--font-mono);text-align:center;padding:3px 4px;border-radius:3px}
+.ms-comp-cell.hi{background:#E1F5EE;color:#0F6E56}
+.ms-comp-cell.mid{background:#FAEEDA;color:#633806}
+.ms-comp-cell.lo{background:#FCEBEB;color:#A32D2D}
+</style>
+
+<div class="ms-wrap">
+  <div class="ms-question">Kullanım senaryonu seç — en uygun model vurgulanır</div>
+  <div class="ms-pills">
+    <button class="ms-pill active" data-scenario="all" onclick="selectScenario(this)">Tümü</button>
+    <button class="ms-pill" data-scenario="general" onclick="selectScenario(this)">Genel tahmin</button>
+    <button class="ms-pill" data-scenario="human" onclick="selectScenario(this)">İnsan proteini</button>
+    <button class="ms-pill" data-scenario="fda" onclick="selectScenario(this)">FDA onaylı ilaç</button>
+    <button class="ms-pill" data-scenario="strong" onclick="selectScenario(this)">Güçlü bağlayıcı (pK 6–8)</button>
+    <button class="ms-pill" data-scenario="hires" onclick="selectScenario(this)">Yüksek çözünürlük</button>
+    <button class="ms-pill" data-scenario="preclin" onclick="selectScenario(this)">Pre-klinik bileşik</button>
+  </div>
+
+  <div class="ms-grid" id="ms-grid"></div>
+
+  <div class="ms-divider"></div>
+  <div class="ms-detail" id="ms-detail"></div>
+</div>
+
+<script>
+const BASE_MODELS = [
+  { id:"gin",  folder:"gin_benchmark_best",  name:"GIN",  full:"Graph Isomorphism Network", color:"#185FA5", fillColor:"#E6F1FB" },
+  { id:"sage", folder:"sage_benchmark_best", name:"SAGE", full:"GraphSAGE", color:"#0F6E56", fillColor:"#E1F5EE" },
+  { id:"gcn",  folder:"gcn_benchmark_best",  name:"GCN",  full:"Graph Convolutional Network", color:"#534AB7", fillColor:"#EEEDFE" },
+  { id:"egnn", folder:"egnn_run1_best",      name:"EGNN", full:"Pseudo-EGNN", color:"#993C1D", fillColor:"#FAECE7" },
+  { id:"gat",  folder:"gat_benchmark_best",  name:"GAT",  full:"Graph Attention Network", color:"#A32D2D", fillColor:"#FCEBEB" },
+  { id:"ensemble_run1", folder:"ensemble_run1", name:"ENS-1", full:"GCN 0.4 + EGNN 0.4 + GAT 0.2", color:"#7C4D16", fillColor:"#F7E7D1" },
+  { id:"ensemble_run2", folder:"ensemble_run2", name:"ENS-2", full:"SAGE 0.3 + GIN 0.4 + EGNN 0.3", color:"#146C63", fillColor:"#DDF5EE" },
+  { id:"ensemble_run3", folder:"ensemble_run3", name:"ENS-3", full:"SAGE 0.6 + GCN 0.3 + EGNN 0.1", color:"#0C447C", fillColor:"#E6F1FB" },
+];
+
+const LABEL_MEAN = 6.392466139954853;
+const LABEL_STD = 1.9525459142355954;
+const ENSEMBLE_CONFIGS = {
+  ensemble_run1: { weights: { gcn: 0.4, egnn: 0.4, gat: 0.2 }, ridge_intercept: -0.017473774030804634 },
+  ensemble_run2: { weights: { sage: 0.3, gin: 0.4, egnn: 0.3 }, ridge_intercept: 0.018799467012286186 },
+  ensemble_run3: { weights: { sage: 0.6, gcn: 0.3, egnn: 0.1 }, ridge_intercept: 0.02880445122718811 },
+};
+
+const SCENARIOS = {
+  all:     { label:"Tümü", filter: () => true },
+  general: { label:"Genel tahmin", filter: () => true },
+  human:   { label:"İnsan proteini", filter: row => String(row.organism || '').toLowerCase().includes('homo sapiens') },
+  fda:     { label:"FDA onaylı ilaç", filter: row => row.max_phase === 4 },
+  strong:  { label:"Güçlü bağlayıcı (pK 6–8)", filter: row => row.y_true_real >= 6 && row.y_true_real < 8 },
+  hires:   { label:"Yüksek çözünürlük", filter: row => row.resolution_rcsb > 0 && row.resolution_rcsb <= 1.5 },
+  preclin: { label:"Pre-klinik bileşik", filter: row => row.max_phase === -1 || row.max_phase === 0.5 }
+};
+
+let activeScenario = "all";
+let activeModel = null;
+let allRowsByModel = {};
+let scenarioMetrics = {};
+
+function sendPrompt(promptText){
+  if(window.parent && window.parent !== window){
+    try {
+      window.parent.postMessage({ type:"neo-dock-prompt", prompt:promptText }, "*");
+      return;
+    } catch (err) {}
+  }
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(promptText).catch(function(){});
+  }
+
+  window.alert("Prompt hazırlandı:\n\n" + promptText);
+}
+
+function parseCsvRows(csvText) {
+  const lines = String(csvText || '').trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',');
+  return lines.slice(1).map(line => {
+    const values = line.split(',');
+    const row = {};
+    headers.forEach((header, index) => {
+      row[header] = values[index];
+    });
+    return row;
+  });
+}
+
+function num(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : NaN;
+}
+
+function denormalize(value) {
+  return value * LABEL_STD + LABEL_MEAN;
+}
+
+function buildEnsembleRows(config) {
+  const componentIds = Object.keys(config.weights || {});
+  const baseRows = allRowsByModel[componentIds[0]] || [];
+  return baseRows.map((row, index) => {
+    let predNorm = config.ridge_intercept || 0;
+    componentIds.forEach((componentId) => {
+      const source = (allRowsByModel[componentId] || [])[index] || {};
+      predNorm += (config.weights[componentId] || 0) * (num(source.y_pred_norm) || 0);
+    });
+
+    return {
+      ...row,
+      y_pred_norm: predNorm,
+      y_pred_real: denormalize(predNorm),
+    };
+  });
+}
+
+function metricRowsForScenario(scenarioId) {
+  return BASE_MODELS
+    .map(model => ({ model, metrics: scenarioMetrics[scenarioId] ? scenarioMetrics[scenarioId][model.id] : null }))
+    .filter(item => item.metrics && item.metrics.n >= 5);
+}
+
+function bestModelForScenario(scenarioId) {
+  const rows = metricRowsForScenario(scenarioId);
+  if (!rows.length) return null;
+  rows.sort((left, right) => {
+    return (left.metrics.rmse - right.metrics.rmse)
+      || (left.metrics.mse - right.metrics.mse)
+      || (left.metrics.mae - right.metrics.mae)
+      || (right.metrics.r - left.metrics.r);
+  });
+  return rows[0].model.id;
+}
+
+function rankingMap(scenarioId, metricKey, lowerIsBetter) {
+  const rows = metricRowsForScenario(scenarioId).slice();
+  rows.sort((left, right) => lowerIsBetter
+    ? left.metrics[metricKey] - right.metrics[metricKey]
+    : right.metrics[metricKey] - left.metrics[metricKey]);
+  const map = {};
+  rows.forEach((item, index) => { map[item.model.id] = index + 1; });
+  return map;
+}
+
+function computeMetrics(rows) {
+  if (!rows || rows.length < 5) return null;
+  const preds = rows.map(row => row.y_pred_norm).filter(value => Number.isFinite(value));
+  const targets = rows.map(row => row.y_true_norm).filter(value => Number.isFinite(value));
+  if (!preds.length || preds.length !== targets.length) return null;
+
+  let sq = 0;
+  let abs = 0;
+  for (let index = 0; index < preds.length; index += 1) {
+    const diff = preds[index] - targets[index];
+    sq += diff * diff;
+    abs += Math.abs(diff);
+  }
+
+  const mse = sq / preds.length;
+  const rmse = Math.sqrt(mse);
+  const mae = abs / preds.length;
+
+  const meanPred = preds.reduce((sum, value) => sum + value, 0) / preds.length;
+  const meanTrue = targets.reduce((sum, value) => sum + value, 0) / targets.length;
+  let cov = 0;
+  let predVar = 0;
+  let trueVar = 0;
+  for (let index = 0; index < preds.length; index += 1) {
+    const predDiff = preds[index] - meanPred;
+    const trueDiff = targets[index] - meanTrue;
+    cov += predDiff * trueDiff;
+    predVar += predDiff * predDiff;
+    trueVar += trueDiff * trueDiff;
+  }
+  const r = predVar > 0 && trueVar > 0 ? cov / Math.sqrt(predVar * trueVar) : 0;
+
+  return { n: preds.length, mse, rmse, mae, r };
+}
+
+function enrichRow(row, meta) {
+  const maxPhase = num(meta && meta.max_phase);
+  const resolution = num((meta && meta.resolution_rcsb) || (meta && meta.resolution));
+  return {
+    pdb: String(row.pdb || '').toUpperCase(),
+    y_true_norm: num(row.y_true_norm),
+    y_pred_norm: num(row.y_pred_norm),
+    y_true_real: num(row.y_true_real),
+    y_pred_real: num(row.y_pred_real),
+    organism: meta && meta.organism ? String(meta.organism) : '',
+    max_phase: Number.isFinite(maxPhase) ? maxPhase : null,
+    resolution_rcsb: Number.isFinite(resolution) ? resolution : null,
+  };
+}
+
+function buildInsight(model, metrics, scenarioId, bestId) {
+  const scenarioLabel = SCENARIOS[scenarioId].label;
+  const rows = metricRowsForScenario(scenarioId);
+  if (!rows.length) {
+    return `${scenarioLabel} alt kümesinde yeterli veri yok.`;
+  }
+
+  const bestMetrics = rows.find(item => item.model.id === bestId).metrics;
+  if (model.id === bestId) {
+    return `${scenarioLabel} alt kümesinde n=${metrics.n}. Bu model en düşük RMSE (${metrics.rmse.toFixed(3)}) ve MSE (${metrics.mse.toFixed(3)}) ile öne çıkıyor.`;
+  }
+
+  const gap = metrics.rmse - bestMetrics.rmse;
+  return `${scenarioLabel} alt kümesinde n=${metrics.n}. En iyi modele göre RMSE farkı ${gap.toFixed(3)}; bu modelin MSE=${metrics.mse.toFixed(3)}, MAE=${metrics.mae.toFixed(3)}.`;
+}
+
+function buildTags(modelId, metrics, scenarioId, bestId) {
+  const rRank = rankingMap(scenarioId, 'r', false);
+  const mseRank = rankingMap(scenarioId, 'mse', true);
+  const rmseRank = rankingMap(scenarioId, 'rmse', true);
+  const maeRank = rankingMap(scenarioId, 'mae', true);
+  const tags = [];
+
+  tags.push(`<span class="ms-tag hi">n=${metrics.n}</span>`);
+  if (modelId === bestId) tags.push('<span class="ms-tag hi">Senaryo lideri</span>');
+  if (rmseRank[modelId] === 1) tags.push('<span class="ms-tag hi">En düşük RMSE</span>');
+  if (mseRank[modelId] === 1) tags.push('<span class="ms-tag hi">En düşük MSE</span>');
+  if (rRank[modelId] === 1) tags.push('<span class="ms-tag hi">En yüksek Pearson r</span>');
+  if (rmseRank[modelId] === BASE_MODELS.length) tags.push('<span class="ms-tag lo">Görece yüksek RMSE</span>');
+  if (maeRank[modelId] === BASE_MODELS.length) tags.push('<span class="ms-tag lo">Görece yüksek MAE</span>');
+  return tags.slice(0, 3).join('');
+}
+
+async function loadScenarioData() {
+  const grid = document.getElementById('ms-grid');
+  const detail = document.getElementById('ms-detail');
+  grid.innerHTML = '<div style="padding:14px 16px;border:1px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);">Senaryo metrikleri yükleniyor…</div>';
+  detail.classList.add('visible');
+  detail.innerHTML = '<div class="ms-insight">Alt-küme metrikleri hesaplanıyor…</div>';
+
+  const metadataResponse = await fetch('../pdbbind_medical_results_top.json');
+  const metadataPayload = metadataResponse.ok ? await metadataResponse.json() : {};
+  const metadataIndex = {};
+  Object.keys(metadataPayload || {}).forEach(key => {
+    metadataIndex[String(key).toUpperCase()] = metadataPayload[key] || {};
+  });
+
+  await Promise.all(BASE_MODELS.map(async model => {
+    if (ENSEMBLE_CONFIGS[model.id]) return;
+    const response = await fetch(`../analysis/models/${model.folder}/test_predictions.csv`);
+    if (!response.ok) throw new Error(`Missing predictions for ${model.name}`);
+    const csvText = await response.text();
+    allRowsByModel[model.id] = parseCsvRows(csvText).map(row => enrichRow(row, metadataIndex[String(row.pdb || '').toUpperCase()]));
+  }));
+
+  Object.keys(ENSEMBLE_CONFIGS).forEach((ensembleId) => {
+    allRowsByModel[ensembleId] = buildEnsembleRows(ENSEMBLE_CONFIGS[ensembleId]);
+  });
+
+  Object.keys(SCENARIOS).forEach(scenarioId => {
+    scenarioMetrics[scenarioId] = {};
+    BASE_MODELS.forEach(model => {
+      const subset = (allRowsByModel[model.id] || []).filter(row => SCENARIOS[scenarioId].filter(row));
+      scenarioMetrics[scenarioId][model.id] = computeMetrics(subset);
+    });
+  });
+
+  activeModel = bestModelForScenario(activeScenario) || BASE_MODELS[0].id;
+  renderGrid();
+  showDetail(activeModel);
+}
+
+function renderGrid(){
+  const bestId = bestModelForScenario(activeScenario);
+  const grid = document.getElementById('ms-grid');
+  grid.innerHTML = BASE_MODELS.map(model => {
+    const metrics = scenarioMetrics[activeScenario] ? scenarioMetrics[activeScenario][model.id] : null;
+    if (!metrics) {
+      return `<div class="ms-card faded"><div class="ms-model-name">${model.name}</div><div class="ms-model-full">${model.full}</div><div class="ms-tags"><span class="ms-tag lo">Veri yetersiz</span></div></div>`;
+    }
+
+    const isBest = bestId === model.id;
+    const badgeHtml = isBest
+      ? '<div class="ms-badge best-badge">En iyi seçim</div>'
+      : '<div style="height:22px"></div>';
+
+    return `<div class="ms-card ${isBest ? 'best' : ''}" onclick="showDetail('${model.id}')" style="${activeModel===model.id ? 'outline:1.5px solid var(--color-border-primary)' : ''}">
+      ${badgeHtml}
+      <div class="ms-model-name">${model.name}</div>
+      <div class="ms-model-full">${model.full}</div>
+      <div class="ms-metrics">
+        <div class="ms-metric">
+          <div class="ms-metric-val">${metrics.r.toFixed(3)}</div>
+          <div class="ms-metric-lbl">Pearson r</div>
+        </div>
+        <div class="ms-metric">
+          <div class="ms-metric-val">${metrics.mse.toFixed(3)}</div>
+          <div class="ms-metric-lbl">MSE</div>
+        </div>
+        <div class="ms-metric">
+          <div class="ms-metric-val">${metrics.rmse.toFixed(3)}</div>
+          <div class="ms-metric-lbl">RMSE</div>
+        </div>
+      </div>
+      <div class="ms-tags">${buildTags(model.id, metrics, activeScenario, bestId)}</div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(id){
+  activeModel = id;
+  const model = BASE_MODELS.find(item => item.id === id);
+  const metrics = scenarioMetrics[activeScenario] ? scenarioMetrics[activeScenario][id] : null;
+  const detail = document.getElementById('ms-detail');
+  detail.classList.add('visible');
+
+  if (!metrics) {
+    detail.innerHTML = `<div class="ms-insight">${SCENARIOS[activeScenario].label} alt kümesinde ${model.name} için yeterli örnek yok.</div>`;
+    renderGrid();
+    return;
+  }
+
+  const bestId = bestModelForScenario(activeScenario);
+  const scenarioLabel = SCENARIOS[activeScenario].label;
+  const bars = [
+    { lbl:'Pearson r', val:metrics.r, max:0.8, fmt:value => value.toFixed(3), higher:true },
+    { lbl:'MSE (↓ iyi)', val:metrics.mse, max:0.8, fmt:value => value.toFixed(3), higher:false },
+    { lbl:'RMSE (↓ iyi)', val:metrics.rmse, max:0.9, fmt:value => value.toFixed(3), higher:false },
+    { lbl:'MAE (↓ iyi)', val:metrics.mae, max:0.75, fmt:value => value.toFixed(3), higher:false },
+  ];
+
+  const barsHtml = bars.map(bar => {
+    const pct = bar.higher ? (bar.val / bar.max) * 100 : ((bar.max - bar.val) / bar.max) * 100 + 10;
+    const clamped = Math.min(Math.max(pct, 5), 95);
+    return `<div class="ms-bar-row">
+      <div class="ms-bar-lbl">${bar.lbl}</div>
+      <div class="ms-bar-track"><div class="ms-bar-fill" style="width:${clamped.toFixed(1)}%;background:${model.color}"></div></div>
+      <div class="ms-bar-val">${bar.fmt(bar.val)}</div>
+    </div>`;
+  }).join('');
+
+  const compRows = [
+    { lbl:'Pearson r', key:'r', low:false },
+    { lbl:'MSE', key:'mse', low:true },
+    { lbl:'RMSE', key:'rmse', low:true },
+    { lbl:'MAE', key:'mae', low:true },
+  ];
+
+  const compHtml = `<div class="ms-comparison">
+    <div class="ms-comp-title">${scenarioLabel} senaryosunda karşılaştırma</div>
+    <div class="ms-comp-row" style="grid-template-columns:80px repeat(${BASE_MODELS.length}, minmax(0, 1fr))">
+      <div class="ms-comp-lbl"></div>
+      ${BASE_MODELS.map(item => `<div class="ms-comp-head" style="${item.id===id ? 'color:var(--color-text-primary)' : ''}">${item.name}</div>`).join('')}
+    </div>
+    ${compRows.map(row => {
+      const values = BASE_MODELS.map(item => scenarioMetrics[activeScenario] && scenarioMetrics[activeScenario][item.id] ? scenarioMetrics[activeScenario][item.id][row.key] : null);
+      const filtered = values.filter(value => Number.isFinite(value));
+      const best = row.low ? Math.min(...filtered) : Math.max(...filtered);
+      const worst = row.low ? Math.max(...filtered) : Math.min(...filtered);
+      return `<div class="ms-comp-row" style="grid-template-columns:80px repeat(${BASE_MODELS.length}, minmax(0, 1fr))">
+        <div class="ms-comp-lbl">${row.lbl}</div>
+        ${BASE_MODELS.map((item, index) => {
+          const value = values[index];
+          if (!Number.isFinite(value)) return '<div class="ms-comp-cell mid">—</div>';
+          const cls = value === best ? 'hi' : value === worst ? 'lo' : 'mid';
+          const bold = item.id === id ? 'font-weight:500' : '';
+          return `<div class="ms-comp-cell ${cls}" style="${bold}">${value.toFixed(3)}</div>`;
+        }).join('')}
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  detail.innerHTML = `<div class="ms-detail-header">
+    <div style="width:36px;height:36px;border-radius:8px;background:${model.fillColor};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:${model.color}">${model.name}</div>
+    <div>
+      <div class="ms-detail-name">${model.name}</div>
+      <div class="ms-detail-sub">${model.full} · ${scenarioLabel}</div>
+    </div>
+  </div>
+  <div class="ms-bars">${barsHtml}</div>
+  <div class="ms-insight"><strong>Senaryo özeti:</strong> ${buildInsight(model, metrics, activeScenario, bestId)}</div>
+  ${compHtml}
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+    <button onclick="sendPrompt('${model.name} modelinin ${scenarioLabel} alt kümesindeki metriklerini detaylı açıkla')" style="font-size:12px;padding:6px 14px">Detaylı analiz ↗</button>
+    <button onclick="sendPrompt('${model.name} modelini ${scenarioLabel} senaryosunda nasıl geliştirebilirim?')" style="font-size:12px;padding:6px 14px">Nasıl geliştirilir ↗</button>
+  </div>`;
+
+  renderGrid();
+}
+
+function selectScenario(el){
+  document.querySelectorAll('.ms-pill').forEach(button => button.classList.remove('active'));
+  el.classList.add('active');
+  activeScenario = el.dataset.scenario;
+  activeModel = bestModelForScenario(activeScenario) || activeModel || BASE_MODELS[0].id;
+  renderGrid();
+  showDetail(activeModel);
+}
+
+loadScenarioData().catch(function(error) {
+  const grid = document.getElementById('ms-grid');
+  const detail = document.getElementById('ms-detail');
+  grid.innerHTML = `<div class="ms-card"><div class="ms-model-name">Yükleme hatası</div><div class="ms-tags"><span class="ms-tag lo">${error.message}</span></div></div>`;
+  detail.classList.add('visible');
+  detail.innerHTML = `<div class="ms-insight">Model selector senaryo verilerini yükleyemedi: ${error.message}</div>`;
+});
+</script>

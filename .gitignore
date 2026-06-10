@@ -1,0 +1,37 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+.python-version
+
+node_modules/
+dist/
+.cache/
+
+.vscode/
+.idea/
+
+# Local-only archives and generated bundles
+archive/
+*.log
+Thumbs.db
+.DS_Store
+
+# Datasets are kept outside GitHub
+datasets/raw/
+datasets/processed/
+web/public/PDBbind_v2020_refined/
+web/public/analysis/
+web/public/metrics/
+
+# Large or generated model artifacts are kept outside GitHub
+artifacts/models/
+artifacts/analysis/
+artifacts/exports/
+
+# Local copies generated for the viewer should not be committed
+web/public/pdbbind_medical_results_top.json
+web/public/pdbbind_medical_results_top.csv
